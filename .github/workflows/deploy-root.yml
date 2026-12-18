@@ -1,39 +1,40 @@
 name: Deploy React App to Root for GitHub Pages
-
-on:
-  push:
-    branches:
-      - main
-
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 18
+    - name: Install dependencies
+      run: cd frontend && npm install
+    - name: Build
+      run: cd frontend && npm run build
+    - name: Copy built output to root
+      run: '# Remove all old build output except source and workflow files
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 18
+        find . -maxdepth 1 ! -name ''frontend'' ! -name ''.github'' ! -name ''.git'' ! -name ''.'' -exec rm -rf {} +
 
-      - name: Install dependencies
-        run: cd frontend && npm install
+        cp -r frontend/dist/* .
 
-      - name: Build
-        run: cd frontend && npm run build
+        '
+    - name: Commit and push build to main
+      run: 'git config --global user.name ''github-actions[bot]''
 
-      - name: Copy built output to root
-        run: |
-          # Remove all old build output except source and workflow files
-          find . -maxdepth 1 ! -name 'frontend' ! -name '.github' ! -name '.git' ! -name '.' -exec rm -rf {} +
-          cp -r frontend/dist/* .
+        git config --global user.email ''github-actions[bot]@users.noreply.github.com''
 
-      - name: Commit and push build to main
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git add .
-          git commit -m "Deploy Vite build to root for GitHub Pages [skip ci]" || echo "No changes to commit"
-          git push origin main
+        git add .
+
+        git commit -m "Deploy Vite build to root for GitHub Pages [skip ci]" || echo "No changes to commit"
+
+        git push origin main
+
+        '
+'on':
+  push:
+    branches:
+    - main
+  workflow_dispatch: null
